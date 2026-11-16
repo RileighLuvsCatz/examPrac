@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Midterm 2 Practice</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a href="#" class="brand" id="homeLink">CS 431 · Midterm 2 Practice</a>
+      <span class="muted small" id="bankCount"></span>
+    </div>
+  </header>
+
+  <main class="wrap" id="app">
+    <p class="muted">Loading question bank…</p>
+  </main>
+
+  <noscript>This site needs JavaScript enabled.</noscript>
+
+  <!-- Bank registry must load first; the manifest then loads every question file. -->
+  <script src="bank.js"></script>
+  <script src="questions/manifest.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
