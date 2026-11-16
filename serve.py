@@ -4,12 +4,13 @@
 Usage:  python3 serve.py            (then the browser opens http://localhost:8431)
         python3 serve.py --no-open  (don't open a browser)
 
-Each finished quiz is written to:
-  results/<timestamp>.json   full detail (every question, your answer, time)
-  results/quiz-log.md        human-readable log, newest quiz appended at the end
+Each finished quiz is written under its question set's folder:
+  results/<set>/<timestamp>.json   full detail (every question, your answer, time)
+  results/<set>/quiz-log.md        human-readable log, newest quiz appended at the end
 Only listens on 127.0.0.1, so nothing is reachable from other machines.
 """
 import json
+import re
 import sys
 import webbrowser
 from datetime import datetime
@@ -72,22 +73,27 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError) as e:
             return self.send_error(400, str(e))
 
-        RESULTS.mkdir(exist_ok=True)
+        set_id = str(record.get("set") or "unsorted")
+        if not re.fullmatch(r"[A-Za-z0-9-]{1,64}", set_id):
+            return self.send_error(400, "bad set id")
+        folder = RESULTS / set_id
+        folder.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-        path = RESULTS / f"{stamp}.json"
+        path = folder / f"{stamp}.json"
         n = 1
         while path.exists():
-            path = RESULTS / f"{stamp}-{n}.json"
+            path = folder / f"{stamp}-{n}.json"
             n += 1
         path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
 
-        log = RESULTS / "quiz-log.md"
+        log = folder / "quiz-log.md"
         if not log.exists():
-            log.write_text("# Quiz log\n\nOne entry per finished quiz (oldest first).\n\n", encoding="utf-8")
+            title = record.get("setName") or set_id
+            log.write_text(f"# Quiz log: {title}\n\nOne entry per finished quiz (oldest first).\n\n", encoding="utf-8")
         with log.open("a", encoding="utf-8") as f:
             f.write(markdown_entry(record))
 
-        body = json.dumps({"saved": f"results/{path.name}"}).encode()
+        body = json.dumps({"saved": f"results/{set_id}/{path.name}", "log": f"results/{set_id}/quiz-log.md"}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

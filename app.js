@@ -1,11 +1,15 @@
-/* Midterm 2 practice quiz app. Question data lives in questions/*.js. */
+/* Exam practice quiz app. Question sets are listed in questions/manifest.js. */
 (function () {
   "use strict";
 
   const QUIZ_LENGTH = 10;
-  const STATS_KEY = "m2practice.stats.v1";
-  const PREFS_KEY = "m2practice.prefs.v1";
   const app = document.getElementById("app");
+  const SETS = window.QUESTION_SETS || [];
+  const setId = new URLSearchParams(location.search).get("set");
+  const set = SETS.find(x => x.id === setId) || null;
+  // Progress and prefs are stored per question set.
+  const STATS_KEY = `examprac.${setId}.stats.v1`;
+  const PREFS_KEY = `examprac.${setId}.prefs.v1`;
 
   /* ---------- storage (fails safely, e.g. in private windows) ---------- */
   function load(key, fallback) {
@@ -13,6 +17,16 @@
   }
   function save(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
+  }
+  // One-time migration: before sets existed, CS431 progress used these keys.
+  if (setId === "cs431-midterm2") {
+    try {
+      [["m2practice.stats.v1", STATS_KEY], ["m2practice.prefs.v1", PREFS_KEY], ["m2practice.prefs.v1.known", PREFS_KEY + ".known"]]
+        .forEach(([from, to]) => {
+          const v = localStorage.getItem(from);
+          if (v !== null && localStorage.getItem(to) === null) localStorage.setItem(to, v);
+        });
+    } catch { /* storage unavailable */ }
   }
   let stats = load(STATS_KEY, {});   // { [id]: { seen, correct, last: true|false } }
   let prefs = Object.assign({ topics: null, smart: true, length: QUIZ_LENGTH, timed: false, minutes: 15 },
@@ -99,10 +113,10 @@
 
     app.innerHTML = `
       <section class="hero">
-        <h1>Practice quizzes</h1>
-        <p>Each quiz draws ${prefs.length || QUIZ_LENGTH} questions from a bank of <strong>${Bank.all.length}</strong>,
-        built from the Midterm 2 practice exam, HW 4–5, and Lectures 5–9. After every answer you'll see why your choice
-        was right or wrong.</p>
+        <h1>${esc(set.name)}</h1>
+        ${set.blurb ? `<p>${fmt(set.blurb)}</p>` : ""}
+        <p>Each quiz draws ${prefs.length || QUIZ_LENGTH} questions from a bank of <strong>${Bank.all.length}</strong>.
+        After every answer you'll see why your choice was right or wrong.</p>
         ${totalAttempts ? `<p class="muted small">So far: ${totalSeen} different questions seen, ${totalCorrect}/${totalAttempts} answers correct (${Math.round(100 * totalCorrect / totalAttempts)}%).</p>` : ""}
       </section>
 
@@ -142,8 +156,8 @@
       <section class="card tips">
         <h2>How to get the most out of this</h2>
         <ul>
-          <li>Try to work out an answer <em>before</em> reading the options. The real exam is free-response.</li>
-          <li>For folds, write the accumulator after each element on scratch paper.</li>
+          <li>Try to work out an answer <em>before</em> reading the options.</li>
+          ${(set.tips || []).map(t => `<li>${fmt(t)}</li>`).join("")}
           <li>Keyboard: press <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> for the next question.</li>
         </ul>
         ${totalAttempts ? `<button class="linkish small" id="reset">Reset my progress</button>` : ""}
@@ -396,6 +410,8 @@
   function resultRecord() {
     const result = { ok: "correct", bad: "incorrect", skip: "unanswered" };
     return {
+      set: set.id,
+      setName: set.name,
       finishedAt: new Date(quiz.endedAt).toISOString(),
       score: quiz.answers.filter(a => outcome(a) === "ok").length,
       total: quiz.answers.length,
@@ -426,7 +442,7 @@
     if (location.protocol.startsWith("http")) {
       fetch("api/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(record) })
         .then(r => r.ok ? r.json() : Promise.reject(r.status))
-        .then(d => { status.innerHTML = `Saved to <code>${esc(d.saved)}</code> and <code>results/quiz-log.md</code>`; })
+        .then(d => { status.innerHTML = `Saved to <code>${esc(d.saved)}</code> and <code>${esc(d.log)}</code>`; })
         .catch(() => offerDownload(status, record, "Couldn't reach serve.py to save this quiz."));
     } else {
       offerDownload(status, record, "Opened as a file, so results aren't saved automatically (run <code>python3 serve.py</code> for that).");
@@ -437,7 +453,7 @@
     document.getElementById("dl").onclick = () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], { type: "application/json" }));
-      a.download = `quiz-${record.finishedAt.replace(/[:.]/g, "-")}.json`;
+      a.download = `${set.id}-quiz-${record.finishedAt.replace(/[:.]/g, "-")}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
@@ -512,10 +528,32 @@
     }
   });
 
+  /* ---------- question set selector ---------- */
+  function renderPicker() {
+    document.title = "Exam Practice";
+    document.getElementById("homeLink").textContent = "Exam Practice";
+    document.getElementById("switchSet").hidden = true;
+    app.innerHTML = `
+      <section class="hero">
+        <h1>Pick a question set</h1>
+        ${setId ? `<div class="warn">No question set called <code>${esc(setId)}</code>. Pick one below.</div>` : ""}
+      </section>
+      ${SETS.length ? SETS.map(x => `
+        <a class="card set-card" href="?set=${encodeURIComponent(x.id)}">
+          <span class="topic-name">${esc(x.name)}</span>
+          ${x.blurb ? `<span class="topic-blurb">${fmt(x.blurb)}</span>` : ""}
+          <span class="muted small">${x.files.length} file${x.files.length === 1 ? "" : "s"}</span>
+        </a>`).join("") : `<div class="warn">No question sets found in <code>questions/manifest.js</code>.</div>`}`;
+  }
+
+  if (!set) { renderPicker(); return; }
+
+  document.title = `${set.name} Practice`;
+  document.getElementById("homeLink").textContent = set.name;
   document.getElementById("homeLink").onclick = e => { e.preventDefault(); quiz = null; renderHome(); };
 
   /* ---------- boot ---------- */
-  loadFiles(window.QUESTION_FILES || []).then(() => {
+  loadFiles(set.files || []).then(() => {
     if (prefs.topics) prefs.topics = prefs.topics.filter(t => Bank.topics.some(x => x.name === t));
     if (prefs.topics && !prefs.topics.length) prefs.topics = null;
     // Newly added topics are selected by default.

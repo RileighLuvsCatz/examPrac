@@ -1,9 +1,11 @@
-# Midterm 2 Practice Site
+# Exam Practice Site
+
+Opening the site shows a picker for each **question set** (one per exam: currently *CS431 - Midterm 2* and *CS361 - Final Exam*). Each set has its own questions, progress, and saved results. The set is chosen by the `?set=<id>` in the URL, so you can bookmark a set directly.
 
 **Recommended:** run `python3 serve.py` from this folder. It opens the site at http://localhost:8431 and saves every finished quiz to `results/`:
 
-- `results/<date_time>.json`: full detail (each question, your answer, the correct answer, your time)
-- `results/quiz-log.md`: a readable log of every quiz, including what you picked on each miss
+- `results/<set>/<date_time>.json`: full detail (each question, your answer, the correct answer, your time)
+- `results/<set>/quiz-log.md`: a readable log of every quiz in that set, including what you picked on each miss
 
 Stop it with Ctrl+C. You can also just double-click `index.html`. Everything works, but results aren't saved automatically; the results page offers a "Download results file" button instead.
 
@@ -28,18 +30,21 @@ style.css           styles (light/dark follows your system setting)
 app.js              quiz logic
 bank.js             question registry + validation
 questions/
-  manifest.js       list of question files to load
-  01-types.js ... 08-lecture-concepts.js
-  _template.js      copy this to start a new problem set (not loaded)
+  manifest.js       list of question sets and each set's files
+  cs431-midterm2/   01-types.js ... 08-lecture-concepts.js
+  cs361-final/      01-sdlc.js ...
+  _template.js      copy this to start a new topic (not loaded)
 ```
 
 ## Adding questions
 
-**Start from the template:** copy `questions/_template.js` to `questions/09-your-topic.js`. It documents every field, the conventions this folder follows, and how to escape quotes and backslashes.
+**New exam:** add an entry to `window.QUESTION_SETS` in `questions/manifest.js` (`id`, `name`, `blurb`, `tips`, `files`) and create `questions/<id>/`. Never rename a set's `id` once used: progress and results are keyed by it.
+
+**Start from the template:** copy `questions/_template.js` into the set's folder, e.g. `questions/cs361-final/02-your-topic.js`. It documents every field, the conventions this folder follows, and how to escape quotes and backslashes.
 
 **To an existing topic:** add an object to the `questions: [...]` array in that topic's file.
 
-**As a new topic:** create `questions/09-whatever.js` and add its path to `questions/manifest.js`:
+**As a new topic:** create a file in the set's folder and add its path to that set's `files` in `questions/manifest.js`:
 
 ```js
 Bank.add({
@@ -55,7 +60,7 @@ You can also call `Bank.add` with an existing topic name from a new file. The qu
 
 ```js
 {
-  id: "unique-id",                 // required, must be unique across the whole bank
+  id: "unique-id",                 // required, must be unique across the whole set
   source: "HW 5 B3.1",             // optional, shown under the feedback
   prompt: "What is `foldl (op -) 0 [1, 2]`?",   // required; `backticks` render as code
   code: "fun f x = ...",           // optional code block shown under the prompt

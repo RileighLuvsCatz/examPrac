@@ -2,12 +2,13 @@
  * TEMPLATE — copy this file to start a new problem set.
  *
  * This file is intentionally NOT listed in questions/manifest.js, so it is
- * never loaded by the app. To turn it into a real set:
+ * never loaded by the app. To turn it into a real topic:
  *
- *   1. Copy it to questions/09-your-topic.js (next free number).
+ *   1. Copy it into the folder of the question set it belongs to, e.g.
+ *      questions/cs361-final/02-your-topic.js (next free number).
  *   2. Change `topic` and `blurb`, and replace the example questions.
- *   3. Add "questions/09-your-topic.js" to window.QUESTION_FILES in
- *      questions/manifest.js.
+ *   3. Add its path to that set's `files` list in questions/manifest.js.
+ *      (A new exam = a new entry in window.QUESTION_SETS + a new folder.)
  *   4. Reload the page. Anything malformed is skipped and listed in a
  *      warning banner on the home page.
  *
@@ -21,7 +22,7 @@
  *   questions  required  Array of question objects (below).
  *
  * Question object
- *   id         required  Unique across the WHOLE bank, not just this file.
+ *   id         required  Unique across the WHOLE set, not just this file.
  *                        Duplicates are skipped. Convention:
  *                        "<topic>-<what-it-tests>", e.g. "types-twice".
  *   prompt     required  The question text. `backticks` render as inline code.

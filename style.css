@@ -205,3 +205,8 @@ pre.code {
 .split-lap, .split-cum { font-family: var(--mono); text-align: right; }
 .split-bar { height: 8px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
 .split-bar > span { display: block; height: 100%; border-radius: 4px; }
+
+/* question set selector */
+.set-card { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; color: inherit; }
+.set-card:hover { border-color: currentColor; }
+#switchSet { margin-left: .75rem; }
