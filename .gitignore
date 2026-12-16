@@ -1,2 +1,14 @@
 # Quiz results written by serve.py (personal study history)
-results/
+/results/
+
+# Your own question sets stay on your machine: everything in questions/ is
+# ignored except the files that ship with the project.
+# To commit one of your sets, add a line for it at the end of this file,
+# e.g. !/questions/bio101-final/
+/questions/*
+!/questions/manifest.js
+!/questions/_template.js
+!/questions/example/
+
+# Python
+__pycache__/

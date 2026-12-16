@@ -3,12 +3,15 @@
 
 Usage:  python3 serve.py            (then the browser opens http://localhost:8431)
         python3 serve.py --no-open  (don't open a browser)
+        python3 serve.py --new bio101-final [--name "BIO 101 - Final"]
+                                    (create a new question set, then exit)
 
 Each finished quiz is written under its question set's folder:
   results/<set>/<timestamp>.json   full detail (every question, your answer, time)
   results/<set>/quiz-log.md        human-readable log, newest quiz appended at the end
 Only listens on 127.0.0.1, so nothing is reachable from other machines.
 """
+import argparse
 import json
 import re
 import sys
@@ -20,6 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
+QUESTIONS = HERE / "questions"
 PORT = 8431
 MAX_BODY = 2_000_000
 
@@ -109,11 +113,79 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stderr.write("saved quiz result\n")
 
 
+def new_set(set_id, name):
+    """Create questions/<set_id>/ with a starter file and list it in manifest.local.js."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}", set_id):
+        sys.exit(f"'{set_id}' can't be used as a set id. Use up to 64 letters, digits, and hyphens, e.g. bio101-final.")
+    folder = QUESTIONS / set_id
+    if folder.exists():
+        sys.exit(f"questions/{set_id}/ already exists. Pick another id, or add files to that folder.")
+
+    topic = f"questions/{set_id}/01-first-topic.js"
+    entry = (
+        "  {\n"
+        f"    id: {json.dumps(set_id)},\n"
+        f"    name: {json.dumps(name or set_id, ensure_ascii=False)},\n"
+        '    blurb: "",\n'
+        "    tips: [],\n"
+        "    files: [\n"
+        f"      {json.dumps(topic)},\n"
+        "    ],\n"
+        "  },\n"
+    )
+
+    # Work out the new manifest before creating anything, so a problem leaves no half-made set.
+    manifest = QUESTIONS / "manifest.local.js"
+    if manifest.exists():
+        with manifest.open(encoding="utf-8", newline="") as f:  # newline="": keep line endings as they are
+            text = f.read()
+        if re.search(rf"""\bid["']?\s*:\s*["']{re.escape(set_id)}["']""", text):
+            sys.exit(f"questions/manifest.local.js already has a set with the id '{set_id}'.")
+        # Adding at the top of the list means existing entries never need to change.
+        starts = list(re.finditer(r"^window\.QUESTION_SETS\s*=\s*\[[ \t]*(\r?\n)?", text, re.M))
+        if len(starts) != 1:
+            sys.exit("Couldn't find the start of the list (window.QUESTION_SETS = [) in questions/manifest.local.js.\n"
+                     "Nothing was created.")
+        eol = starts[0].group(1) or "\n"
+        at = starts[0].end()
+        gap = "" if starts[0].group(1) else eol
+        text = text[:at] + gap + entry.replace("\n", eol) + text[at:]
+    else:
+        text = ("/* Your question sets. questions/manifest.js describes every field. */\n"
+                "window.QUESTION_SETS = [\n" + entry + "];\n")
+
+    # Start from the template, minus its instructions for copying it by hand.
+    starter = (QUESTIONS / "_template.js").read_text(encoding="utf-8")
+    _, marker, rest = starter.partition(" * -----")
+    if marker:
+        starter = ("/*\n * Replace the topic, blurb, and sample questions below with your own, then\n"
+                   " * reload the page.\n *\n" + marker + rest)
+
+    folder.mkdir()
+    (HERE / topic).write_text(starter, encoding="utf-8")
+    with manifest.open("w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    print(f"Created the question set '{set_id}'.\n"
+          f"  1. Write your questions in {topic}\n"
+          "  2. Edit its name, description, and file list in questions/manifest.local.js\n"
+          "  3. Run serve.py without --new to start the site, or reload the page if it's already open")
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Serve the practice site locally and save finished quizzes to results/.")
+    parser.add_argument("--no-open", action="store_true", help="don't open a browser")
+    parser.add_argument("--new", metavar="ID", help="create a new question set (e.g. bio101-final), then exit")
+    parser.add_argument("--name", help='display name for the new set, e.g. "BIO 101 - Final"')
+    args = parser.parse_args()
+    if args.name and args.new is None:
+        parser.error("--name only works together with --new")
+    if args.new is not None:
+        return new_set(args.new, args.name)
+
     server = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Handler, directory=str(HERE)))
     url = f"http://localhost:{PORT}/"
     print(f"Practice site: {url}\nResults are saved to {RESULTS}\nPress Ctrl+C to stop.")
-    if "--no-open" not in sys.argv:
+    if not args.no_open:
         webbrowser.open(url)
     try:
         server.serve_forever()

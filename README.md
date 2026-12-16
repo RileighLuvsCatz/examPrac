@@ -1,78 +1,130 @@
-# Exam Practice Site
+# Exam Practice
 
-Opening the site shows a picker for each **question set** (one per exam: currently *CS431 - Midterm 2* and *CS361 - Final Exam*). Each set has its own questions, progress, and saved results. The set is chosen by the `?set=<id>` in the URL, so you can bookmark a set directly.
+A small practice-quiz site that runs on your own computer. You write multiple-choice questions for any subject, and it quizzes you, explains every answer, and brings back the ones you miss.
 
-**Recommended:** run `python3 serve.py` from this folder. It opens the site at http://localhost:8431 and saves every finished quiz to `results/`:
+- **Explanations for every option**, not just the correct one
+- **Smart question picking** that favors questions you've missed or haven't seen
+- **Timed or untimed quizzes** of any length, with per-question timing
+- **Separate question sets**, so each exam keeps its own progress and results
+- **Nothing to install** beyond Python 3, with no accounts and no build step
 
-- `results/<set>/<date_time>.json`: full detail (each question, your answer, the correct answer, your time)
-- `results/<set>/quiz-log.md`: a readable log of every quiz in that set, including what you picked on each miss
+## Getting started
 
-Stop it with Ctrl+C. You can also just double-click `index.html`. Everything works, but results aren't saved automatically; the results page offers a "Download results file" button instead.
+You need [Git](https://git-scm.com/downloads), [Python](https://www.python.org/downloads/) 3.7 or newer, and a web browser.
 
-Progress tracking for the "favor missed questions" option is stored per browser address. Quizzes taken via `serve.py` and via a double-clicked `index.html` keep separate histories.
-
-Each quiz draws questions from the bank (type any count; the default is 10). Tick **Timed quiz** and enter a number of minutes for a countdown. When it hits zero the quiz ends, and unanswered questions count as missed. A per-question timer and a quiz timer show above every question. The results page has a timing panel with your total time, average time when correct vs. incorrect, and per-question lap and split times, colored by whether you got each one right.
-
-By default it favors questions you missed or haven't seen yet. After each answer you'll see:
-
-- why your choice is right or wrong
-- the correct answer and why, if you missed it
-- a "key idea" for the question, when it has one
-- a dropdown explaining why each of the other options is wrong
-
-Your progress is saved in your browser's localStorage. You can reset it from the home page.
-
-## Files
-
-```
-index.html          page shell
-style.css           styles (light/dark follows your system setting)
-app.js              quiz logic
-bank.js             question registry + validation
-questions/
-  manifest.js       list of question sets and each set's files
-  cs431-midterm2/   01-types.js ... 08-lecture-concepts.js
-  cs361-final/      01-sdlc.js ...
-  _template.js      copy this to start a new topic (not loaded)
+```sh
+git clone https://github.com/RileighLuvsCatz/examPrac.git
+cd examPrac
+python3 serve.py
 ```
 
-## Adding questions
+On Windows, use `py serve.py` if `python3` isn't found.
 
-**New exam:** add an entry to `window.QUESTION_SETS` in `questions/manifest.js` (`id`, `name`, `blurb`, `tips`, `files`) and create `questions/<id>/`. Never rename a set's `id` once used: progress and results are keyed by it.
+Your browser opens http://localhost:8431. Pick **Example Set** and take a quiz to see how it works. Press Ctrl+C in the terminal to stop the site.
 
-**Start from the template:** copy `questions/_template.js` into the set's folder, e.g. `questions/cs361-final/02-your-topic.js`. It documents every field, the conventions this folder follows, and how to escape quotes and backslashes.
+## Add your own questions
 
-**To an existing topic:** add an object to the `questions: [...]` array in that topic's file.
+**1. Create a question set.** Pick a short id made of letters, digits, and hyphens, and a name to display:
 
-**As a new topic:** create a file in the set's folder and add its path to that set's `files` in `questions/manifest.js`:
+```sh
+python3 serve.py --new bio101-final --name "BIO 101 - Final"
+```
+
+This creates `questions/bio101-final/` with a starter question file, and adds the set to `questions/manifest.local.js`. That file lists your sets, and once it exists the site uses it instead of `questions/manifest.js`, so the example set no longer appears.
+
+**2. Write your questions.** Open `questions/bio101-final/01-first-topic.js`. Change the `topic` and `blurb`, and replace the sample questions with yours.
+
+**3. Fill in the details.** In `questions/manifest.local.js`, you can add a description and study tips. If you rename or add question files, update `files` to match:
 
 ```js
-Bank.add({
-  topic: "New topic name",
-  blurb: "Short description shown on the home page.",
-  questions: [ /* ... */ ],
-});
+window.QUESTION_SETS = [
+  {
+    id: "bio101-final",
+    name: "BIO 101 - Final",
+    blurb: "Cells, genetics, and evolution.",   // optional
+    tips: ["Draw the diagrams from memory."],   // optional
+    files: [
+      "questions/bio101-final/01-first-topic.js",
+    ],
+  },
+];
 ```
 
-You can also call `Bank.add` with an existing topic name from a new file. The questions are merged into that topic.
+**4. Start the site** with `python3 serve.py`, or reload the page if it's already running. Your set appears in the picker. If a question has a mistake, such as a duplicate id or no correct answer, it's skipped and a warning on the set's home page says why.
+
+From there:
+
+- **More questions:** add objects to the `questions` list in a topic's file.
+- **More topics:** copy `questions/_template.js` into the set's folder and list the new file under `files`.
+- **More exams:** run `--new` again with a different id.
+
+If you use an AI assistant, you can give it `questions/_template.js` along with your notes and ask for a question file in that format. Check its answers before you study from them.
 
 ### Question format
 
 ```js
 {
-  id: "unique-id",                 // required, must be unique across the whole set
-  source: "HW 5 B3.1",             // optional, shown under the feedback
-  prompt: "What is `foldl (op -) 0 [1, 2]`?",   // required; `backticks` render as code
-  code: "fun f x = ...",           // optional code block shown under the prompt
-  mono: true,                      // optional: show every option in monospace (for types/values/code)
-  options: [                       // 2+ options, exactly one with correct: true
-    { text: "1", correct: true, why: "Why this is right." },
-    { text: "~3", why: "Why someone might pick this, and why it's wrong." },
+  id: "cells-atp-source",          // required, unique across the whole set
+  prompt: "Which organelle produces most of an animal cell's ATP?",  // required
+  source: "Lecture 3",             // optional, shown under the feedback
+  code: "x = 1\nprint(x)",         // optional code block shown under the prompt
+  mono: true,                      // optional, shows every option in monospace
+  options: [                       // 2 or more, exactly one with correct: true
+    { text: "Mitochondrion", correct: true, why: "Why this is right." },
+    { text: "Ribosome", why: "Why someone might pick this, and why it's wrong." },
   ],
-  explain: "Optional general takeaway shown after answering.",
+  explain: "Optional takeaway shown after answering.",
 }
 ```
 
-Option order is shuffled every time. If a question is malformed (duplicate id, no correct option, missing `why`, ...), it is skipped and a warning appears at the top of the home page.
+Text in `` `backticks` `` is shown as code. Options are shuffled every time, so their order doesn't matter. `questions/_template.js` documents every field, including how to escape quotes and backslashes.
 
-SML strings inside JS strings need escaped quotes: `"twice (fn x => x ^ \"!\") \"hi\""`.
+Avoid renaming a set's or question's `id` after you've used it, because your progress is stored under it.
+
+## Your questions and results stay on your machine
+
+Git ignores your question sets, `questions/manifest.local.js`, and `results/`. You can run `git pull` for updates without conflicts, and you won't publish class material by accident. It also means **git isn't backing them up**, so keep a copy somewhere else.
+
+To commit a set to your own fork, add its folder at the end of `.gitignore` with a `!` in front, and list the set in `questions/manifest.js`:
+
+```
+!/questions/bio101-final/
+```
+
+## Results and progress
+
+When you run `serve.py`, every finished quiz is saved to:
+
+- `results/<set>/quiz-log.md`: a readable log, including what you picked on each miss
+- `results/<set>/<date_time>.json`: full detail for every question
+
+You can also open `index.html` directly, without Python. Everything works except automatic saving, and the results page offers a download button instead.
+
+The progress used to favor missed questions is kept in your browser, separately from `results/`. Opening the site through `serve.py` and opening `index.html` directly keep separate progress. You can reset it from a set's home page.
+
+## Troubleshooting
+
+- **"Address already in use" when starting:** the site is probably already running in another terminal. Open http://localhost:8431, or stop the other copy first.
+- **"Could not load questions/...":** the path in your manifest doesn't match the file's name, or the file is missing.
+- **A topic is missing, or your sets don't appear:** there's probably a syntax error, such as a missing comma or an unescaped quote. Open the browser console (F12) to see the file and line.
+
+## Files
+
+```
+index.html            page shell
+style.css             styles (light/dark follows your system setting)
+app.js                quiz logic
+bank.js               question registry and validation
+serve.py              local server that saves results and creates new sets
+questions/
+  manifest.js         default list of sets (just the example)
+  manifest.local.js   your list of sets (made by --new; ignored by git)
+  _template.js        copy this to start a new topic
+  example/            sample questions
+  <your-set>/         your question files (ignored by git)
+results/              saved quizzes (ignored by git)
+```
+
+## License
+
+[MIT](LICENSE)

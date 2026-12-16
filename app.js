@@ -91,6 +91,8 @@
     const totalCorrect = Object.values(stats).reduce((n, s) => n + s.correct, 0);
     const totalAttempts = Object.values(stats).reduce((n, s) => n + s.seen, 0);
     const missed = missedIds().filter(id => Bank.all.some(q => q.id === id));
+    // Small sets can have fewer questions than the saved or default quiz length.
+    const quizLength = Math.min(prefs.length || QUIZ_LENGTH, Bank.all.length || QUIZ_LENGTH);
 
     const topicRows = Bank.topics.map(t => {
       const seen = t.questions.filter(q => stats[q.id]);
@@ -115,7 +117,7 @@
       <section class="hero">
         <h1>${esc(set.name)}</h1>
         ${set.blurb ? `<p>${fmt(set.blurb)}</p>` : ""}
-        <p>Each quiz draws ${prefs.length || QUIZ_LENGTH} questions from a bank of <strong>${Bank.all.length}</strong>.
+        <p>Each quiz draws up to ${quizLength} question${quizLength === 1 ? "" : "s"} from a bank of <strong>${Bank.all.length}</strong>.
         After every answer you'll see why your choice was right or wrong.</p>
         ${totalAttempts ? `<p class="muted small">So far: ${totalSeen} different questions seen, ${totalCorrect}/${totalAttempts} answers correct (${Math.round(100 * totalCorrect / totalAttempts)}%).</p>` : ""}
       </section>
@@ -136,7 +138,7 @@
           <label class="check"><input type="checkbox" id="smart" ${prefs.smart ? "checked" : ""}>
             Favor questions I've missed or haven't seen yet</label>
           <label class="check">Questions per quiz
-            <input type="number" id="length" min="1" max="${Bank.all.length}" step="1" value="${prefs.length || QUIZ_LENGTH}">
+            <input type="number" id="length" min="1" max="${Bank.all.length}" step="1" value="${quizLength}">
           </label>
           <span class="check">
             <label class="check"><input type="checkbox" id="timed" ${prefs.timed ? "checked" : ""}> Timed quiz</label>
