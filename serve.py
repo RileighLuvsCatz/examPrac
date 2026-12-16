@@ -2,6 +2,7 @@
 """Serve the practice site locally and save every finished quiz to results/.
 
 Usage:  python3 serve.py            (then the browser opens http://localhost:8431)
+        python3 serve.py --port 9000  (serve on port 9000 instead of 8431)
         python3 serve.py --no-open  (don't open a browser)
         python3 serve.py --new bio101-final [--name "BIO 101 - Final"]
                                     (create a new question set, then exit)
@@ -24,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 QUESTIONS = HERE / "questions"
-PORT = 8431
+DEFAULT_PORT = 8431
 MAX_BODY = 2_000_000
 
 
@@ -173,6 +174,8 @@ def new_set(set_id, name):
 
 def main():
     parser = argparse.ArgumentParser(description="Serve the practice site locally and save finished quizzes to results/.")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT,
+                        help=f"port to serve on (default: {DEFAULT_PORT}); use 0 to pick any free port")
     parser.add_argument("--no-open", action="store_true", help="don't open a browser")
     parser.add_argument("--new", metavar="ID", help="create a new question set (e.g. bio101-final), then exit")
     parser.add_argument("--name", help='display name for the new set, e.g. "BIO 101 - Final"')
@@ -181,10 +184,21 @@ def main():
         parser.error("--name only works together with --new")
     if args.new is not None:
         return new_set(args.new, args.name)
+    if not 0 <= args.port <= 65535:
+        parser.error(f"--port must be between 0 and 65535, not {args.port}")
 
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Handler, directory=str(HERE)))
-    url = f"http://localhost:{PORT}/"
-    print(f"Practice site: {url}\nResults are saved to {RESULTS}\nPress Ctrl+C to stop.")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(Handler, directory=str(HERE)))
+    except OSError as e:
+        sys.exit(f"Couldn't start the server on port {args.port}: {e.strerror or e}\n"
+                 f"The site may already be running there (try http://localhost:{args.port}/),\n"
+                 "or pick another port with --port, e.g. --port 8432.")
+    port = server.server_address[1]  # the real port, also when --port 0 picked one
+    url = f"http://localhost:{port}/"
+    print(f"Practice site running on port {port}, listening on 127.0.0.1 only\n"
+          f"  Open: {url}\n"
+          f"Results are saved to {RESULTS}\n"
+          "Press Ctrl+C to stop.")
     if not args.no_open:
         webbrowser.open(url)
     try:

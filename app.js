@@ -18,16 +18,6 @@
   function save(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
   }
-  // One-time migration: before sets existed, CS431 progress used these keys.
-  if (setId === "cs431-midterm2") {
-    try {
-      [["m2practice.stats.v1", STATS_KEY], ["m2practice.prefs.v1", PREFS_KEY], ["m2practice.prefs.v1.known", PREFS_KEY + ".known"]]
-        .forEach(([from, to]) => {
-          const v = localStorage.getItem(from);
-          if (v !== null && localStorage.getItem(to) === null) localStorage.setItem(to, v);
-        });
-    } catch { /* storage unavailable */ }
-  }
   let stats = load(STATS_KEY, {});   // { [id]: { seen, correct, last: true|false } }
   let prefs = Object.assign({ topics: null, smart: true, length: QUIZ_LENGTH, timed: false, minutes: 15 },
     load(PREFS_KEY, {}));

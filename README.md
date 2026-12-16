@@ -12,15 +12,17 @@ A small practice-quiz site that runs on your own computer. You write multiple-ch
 
 You need [Git](https://git-scm.com/downloads), [Python](https://www.python.org/downloads/) 3.7 or newer, and a web browser.
 
+This repository is a template. To make your own copy for your classes, click **Use this template** → **Create a new repository** at the top of its GitHub page. Make the new repository private if your questions come from class material. Then clone your copy (replace `YOUR-USERNAME` and `YOUR-REPO`):
+
 ```sh
-git clone https://github.com/RileighLuvsCatz/examPrac.git
-cd examPrac
+git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
+cd YOUR-REPO
 python3 serve.py
 ```
 
-On Windows, use `py serve.py` if `python3` isn't found.
+You can also clone this repository directly if you don't need a copy on GitHub. On Windows, use `py serve.py` if `python3` isn't found.
 
-Your browser opens http://localhost:8431. Pick **Example Set** and take a quiz to see how it works. Press Ctrl+C in the terminal to stop the site.
+The terminal shows the port the site is running on, and your browser opens http://localhost:8431. To use another port, pass `--port`, e.g. `python3 serve.py --port 9000` (then open http://localhost:9000). Pick **Example Set** and take a quiz to see how it works. Press Ctrl+C in the terminal to stop the site.
 
 ## Add your own questions
 
@@ -83,9 +85,9 @@ Avoid renaming a set's or question's `id` after you've used it, because your pro
 
 ## Your questions and results stay on your machine
 
-Git ignores your question sets, `questions/manifest.local.js`, and `results/`. You can run `git pull` for updates without conflicts, and you won't publish class material by accident. It also means **git isn't backing them up**, so keep a copy somewhere else.
+Git ignores your question sets, `questions/manifest.local.js`, and `results/`. You can pull updates without conflicts, and you won't publish class material by accident. It also means **git isn't backing them up**, so keep a copy somewhere else.
 
-To commit a set to your own fork, add its folder at the end of `.gitignore` with a `!` in front, and list the set in `questions/manifest.js`:
+To commit a set to your own copy of the repository, add its folder at the end of `.gitignore` with a `!` in front, and list the set in `questions/manifest.js`:
 
 ```
 !/questions/bio101-final/
@@ -104,7 +106,7 @@ The progress used to favor missed questions is kept in your browser, separately 
 
 ## Troubleshooting
 
-- **"Address already in use" when starting:** the site is probably already running in another terminal. Open http://localhost:8431, or stop the other copy first.
+- **"Couldn't start the server on port 8431" / "Address already in use":** the site is probably already running in another terminal. Open http://localhost:8431, stop the other copy first, or start on another port with `python3 serve.py --port 8432`.
 - **"Could not load questions/...":** the path in your manifest doesn't match the file's name, or the file is missing.
 - **A topic is missing, or your sets don't appear:** there's probably a syntax error, such as a missing comma or an unescaped quote. Open the browser console (F12) to see the file and line.
 
